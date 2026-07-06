@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "annotated-doc>=0.0.4",
+    "cachetools>=7.1.4",
     "click>=8.4.2",
     "fastapi>=0.139.0",
     "h11>=0.16.0",
