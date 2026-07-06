@@ -1,9 +1,13 @@
 import logging
+import sys
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from utils.rate_limiter import RateLimitMiddleware
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from api.utils.rate_limiter import RateLimitMiddleware
 from routers.v2_router import router as v2_router
 from routers.vlr_router import router as vlr_router
 from utils.constants import API_DESCRIPTION, API_PORT, API_TITLE
@@ -43,4 +47,4 @@ def version():
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("main:app", host="0.0.0.0", port=API_PORT)
+    uvicorn.run(app, host="0.0.0.0", port=API_PORT)
