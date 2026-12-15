@@ -2,8 +2,9 @@ import asyncio
 
 import pytest
 
-from api.scrapers.match_detail import vlr_match_detail
+from api.scrapers.match_detail import _parse_streams_vods, vlr_match_detail
 from utils.cache_manager import cache_manager
+from utils.html_parsers import parse_html
 
 PLAYER_ROW = """
 <tr>
@@ -264,3 +265,67 @@ async def test_vlr_match_detail_uses_empty_team_id_when_header_link_is_missing(m
     assert teams[0]["id"] == "100"
     assert teams[1]["id"] == ""
     cache_manager.clear_all()
+
+
+def test_completed_match_vods_preserve_map_timestamps():
+    html = parse_html("""
+        <div class="sm-vod mod-embed" data-site="youtube">
+          <div class="sm-body" data-embed-start="3967">
+            <span class="sm-vod-num">1</span><span class="sm-vod-name">Haven</span>
+          </div>
+          <a class="sm-ext" href="https://youtu.be/video?t=3967"></a>
+        </div>
+        <div class="sm-vod"><a class="sm-body" href="//example.org/replay">Full match</a></div>
+    """)
+    streams, vods = _parse_streams_vods(html)
+    assert streams == []
+    assert vods == [
+        {
+            "name": "Haven",
+            "map": "Haven",
+            "map_number": 1,
+            "platform": "youtube",
+            "start_time": 3967,
+            "url": "https://youtu.be/video?t=3967",
+        },
+        {"name": "Full match", "url": "https://example.org/replay"},
+    ]
+
+
+def test_live_match_embedded_and_direct_channels():
+    html = parse_html("""
+        <div class="sm-btn" data-site="twitch">
+          <div class="sm-body"><span class="sm-name">VAL Pacific</span></div>
+          <a class="sm-ext" href="https://www.twitch.tv/valorant_pacific"></a>
+        </div>
+        <div class="sm-btn" data-site="other">
+          <a class="sm-body" href="https://play.sooplive.co.kr/valoranten">
+            <span class="sm-name">Valorant</span><span class="sm-ptext">SOOP</span>
+          </a>
+        </div>
+    """)
+    streams, vods = _parse_streams_vods(html)
+    assert vods == []
+    assert streams == [
+        {"name": "VAL Pacific", "platform": "twitch", "url": "https://www.twitch.tv/valorant_pacific"},
+        {"name": "Valorant", "platform": "soop", "url": "https://play.sooplive.co.kr/valoranten"},
+    ]
+
+
+def test_upcoming_match_without_links():
+    html = parse_html("""
+        <div class="sm-btn"><span class="sm-name">TBD</span></div>
+        <div class="sm-vod"><a class="sm-ext" href="#">Pending</a></div>
+    """)
+    assert _parse_streams_vods(html) == ([], [])
+
+
+def test_legacy_match_links():
+    html = parse_html("""
+        <a class="match-streams-btn" href="/stream">Channel</a>
+        <div class="match-vods"><a href="https://example.org/video">Replay</a></div>
+    """)
+    assert _parse_streams_vods(html) == (
+        [{"name": "Channel", "url": "https://www.vlr.gg/stream"}],
+        [{"name": "Replay", "url": "https://example.org/video"}],
+    )

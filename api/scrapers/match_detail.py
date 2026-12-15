@@ -5,6 +5,7 @@ Fetches the base match page plus performance and economy tabs concurrently.
 import asyncio
 import logging
 import re
+from urllib.parse import urljoin
 
 from utils.cache_manager import cache_manager
 from utils.constants import (
@@ -175,19 +176,42 @@ def _parse_streams_vods(html: HTMLParser) -> tuple[list[dict], list[dict]]:
     streams: list[dict] = []
     vods: list[dict] = []
 
-    for btn in html.css(".match-streams-btn"):
-        href = btn.attributes.get("href", "")
-        name = extract_text_content(btn)
-        if name or href:
-            streams.append({"name": name, "url": build_full_url(href)})
+    for selector, items in ((".match-streams-btn", streams), (".match-vods a", vods)):
+        for link in html.css(selector):
+            href = (link.attributes.get("href") or "").strip()
+            if href and not href.startswith("#"):
+                items.append({"name": extract_text_content(link), "url": urljoin(VLR_BASE_URL, href)})
 
-    vods_container = html.css_first(".match-vods")
-    if vods_container:
-        for anchor in vods_container.css("a"):
-            href = anchor.attributes.get("href", "")
-            name = extract_text_content(anchor)
-            if name or href:
-                vods.append({"name": name, "url": href})
+    for card in html.css(".sm-btn, .sm-vod"):
+        is_vod = "sm-vod" in card.attributes["class"].split()
+        # Embedded players use a separate external link. Other channels link directly.
+        link = card.css_first("a.sm-ext[href], a.sm-body[href]")
+        href = (link.attributes.get("href") or "").strip() if link else ""
+        if not href or href.startswith("#"):
+            continue
+
+        label = card.css_first(".sm-vod-name" if is_vod else ".sm-name")
+        name = extract_text_content(label or link)
+        item = {"name": name, "url": urljoin(VLR_BASE_URL, href)}
+        platform = card.attributes.get("data-site")
+        if not platform or platform == "other":
+            platform = extract_text_content(card.css_first(".sm-ptext")) or platform
+        if platform:
+            item["platform"] = platform.lower()
+
+        if is_vod:
+            if label and name:
+                item["map"] = name
+            number = extract_text_content(card.css_first(".sm-vod-num"))
+            if number.isdecimal():
+                item["map_number"] = int(number)
+            embed = card.css_first("[data-embed-start]")
+            start = (embed.attributes.get("data-embed-start") or "") if embed else ""
+            if start.isdecimal():
+                item["start_time"] = int(start)
+            vods.append(item)
+        else:
+            streams.append(item)
 
     return streams, vods
 

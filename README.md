@@ -248,6 +248,8 @@ GET /v2/events?q=live
 GET /v2/match/details?match_id=595657
 ```
 
+`streams` lists broadcast channels and `vods` lists replay links. Both arrays are empty when no links are available. Each entry includes `name` and `url`, plus `platform` when available. Map VODs may include `map`, `map_number`, and `start_time` in seconds from the start of the recording.
+
 <details><summary>Response</summary>
 
 ```json
@@ -262,6 +264,8 @@ GET /v2/match/details?match_id=595657
       { "id": "2", "name": "Sentinels", "score": 2, "logo": "//owcdn.net/img/..." },
       { "id": "188", "name": "Cloud9", "score": 1, "logo": "//owcdn.net/img/..." }
     ],
+    "streams": [{ "name": "VAL Americas", "url": "https://www.twitch.tv/valorant_americas", "platform": "twitch" }],
+    "vods": [{ "name": "Ascent", "url": "https://youtu.be/...?t=120", "platform": "youtube", "map": "Ascent", "map_number": 1, "start_time": 120 }],
     "maps": [{
       "map_name": "Ascent", "picked_by": "Sentinels", "duration": "28:41",
       "score": { "team1": { "total": 13, "ct": 8, "t": 5 }, "team2": { "total": 9, "ct": 4, "t": 5 } },
