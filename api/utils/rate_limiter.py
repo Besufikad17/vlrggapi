@@ -28,16 +28,20 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 #   cheap:    200 req/min — health checks, version pings (no outbound scrape)
 #   moderate:  60 req/min — 1–2 scrapes per request
-#   expensive: 20 req/min — 3+ sub-scrapes (match detail, player, team, stats)
+#   expensive: 20 req/min — 3+ sub-scrapes (player, team, stats)
 # ---------------------------------------------------------------------------
 TIERS: dict[str, tuple[int, int]] = {
     "cheap": (200, 60),
     "moderate": (60, 60),
     "expensive": (20, 60),
+    # Keep frequent score polling independent of paginated lists and details.
+    "match_feed": (120, 60),
+    "match_pages": (40, 60),
+    "match_details": (40, 60),
 }
 
 # URL-pattern → tier mapping. Order matters: more specific paths first.
-_MODERATE_MATCH_Q = frozenset({"upcoming", "live_score"})
+_MATCH_FEED_Q = frozenset({"upcoming", "live_score"})
 
 
 def _normalise(path: str) -> str:
@@ -57,7 +61,7 @@ def _match_tier(path: str, query: str) -> str | None:
 
     # Order matters: more specific paths are listed first.
     tiers: list[tuple[str, str | None]] = [
-        ("/match/details", "expensive"),
+        ("/match/details", "match_details"),
         ("/events/matches", "moderate"),
         ("/health", "cheap"),
         ("/version", "cheap"),
@@ -80,7 +84,7 @@ def _match_tier(path: str, query: str) -> str | None:
             params = parse_qs(query)
             q_vals = params.get("q", [])
             q = q_vals[0].lower() if q_vals else ""
-            return "moderate" if q in _MODERATE_MATCH_Q else "expensive"
+            return "match_feed" if q in _MATCH_FEED_Q else "match_pages"
 
         prefix_base = prefix.rstrip("/")
         if normalised.startswith(prefix_base + "/"):

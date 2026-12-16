@@ -126,6 +126,16 @@ GET /v2/news
 ```
 </details>
 
+### Match rate limits
+
+Match routes have three independent limits per IP per worker over a rolling 60-second window. Legacy and v2 routes share each limit.
+
+| Route | Requests per minute |
+|---|---:|
+| `/match` with `upcoming` or `live_score` | 120 |
+| `/match` with `results` or `upcoming_extended` | 40 |
+| `/match/details` | 40 |
+
 ### `GET /v2/match`
 **Params:** `q` (required: upcoming/upcoming_extended/live_score/results), `num_pages`, `from_page`, `to_page`, `max_retries`, `request_delay`, `timeout`
 **Cache:** 30s (live_score), 5min (upcoming), 60s (results)
