@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 #   cheap:    200 req/min — health checks, version pings (no outbound scrape)
 #   moderate:  60 req/min — 1–2 scrapes per request
-#   expensive: 20 req/min — 3+ sub-scrapes (player, team, stats)
+#   expensive: 20 req/min — 3+ sub-scrapes (player, stats)
 # ---------------------------------------------------------------------------
 TIERS: dict[str, tuple[int, int]] = {
     "cheap": (200, 60),
@@ -38,6 +38,8 @@ TIERS: dict[str, tuple[int, int]] = {
     "match_feed": (120, 60),
     "match_pages": (40, 60),
     "match_details": (40, 60),
+    "events": (120, 60),
+    "teams": (40, 60),
 }
 
 # URL-pattern → tier mapping. Order matters: more specific paths first.
@@ -62,18 +64,17 @@ def _match_tier(path: str, query: str) -> str | None:
     # Order matters: more specific paths are listed first.
     tiers: list[tuple[str, str | None]] = [
         ("/match/details", "match_details"),
-        ("/events/matches", "moderate"),
         ("/health", "cheap"),
         ("/version", "cheap"),
         ("/rankings", "moderate"),
         ("/news", "moderate"),
-        ("/events", "moderate"),
-        ("/event/", "moderate"),
+        ("/events", "events"),
+        ("/event/", "events"),
         ("/search", "moderate"),
         ("/stats", "expensive"),
         ("/match/", "expensive"),
         ("/player", "expensive"),
-        ("/team", "expensive"),
+        ("/team", "teams"),
         ("/match", None),
     ]
 
