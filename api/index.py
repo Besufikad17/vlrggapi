@@ -7,7 +7,6 @@ from fastapi import FastAPI
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from api.utils.rate_limiter import RateLimitMiddleware
 from routers.v2_router import router as v2_router
 from routers.vlr_router import router as vlr_router
 from utils.constants import API_DESCRIPTION, API_PORT, API_TITLE
@@ -32,8 +31,6 @@ app = FastAPI(
     redoc_url=None,
     lifespan=lifespan,
 )
-
-app.add_middleware(RateLimitMiddleware)
 
 app.include_router(vlr_router)
 app.include_router(v2_router)

@@ -33,7 +33,7 @@ curl "http://127.0.0.1:3001/v2/player?id=9&timespan=all"
 - **V2-first API** - consistent response envelopes, validation, and per-endpoint caching
 - **Backwards compatibility** - original unversioned endpoints are still available
 - **Deep match coverage** - detailed match, player, team, and event match endpoints
-- **Operational guardrails** - async HTTP, rate limiting, and bounded expensive scrapes
+- **Operational guardrails** - async HTTP and bounded expensive scrapes
 
 ## What's New
 
@@ -71,7 +71,6 @@ Interactive Swagger docs are available at `/`.
 
 - **Recommended base path** - use `/v2` for new integrations
 - **Current version endpoint** - `GET /version` returns the current API version and default API
-- **Rate limit** - requests are limited to `600/minute`
 - **Error handling** - V2 returns HTTP 400 for invalid input and propagates upstream failures with HTTP error codes
 - **Deployment targets** - Vercel for the hosted API, Docker for containerized self-hosting
 
@@ -125,18 +124,6 @@ GET /v2/news
 }
 ```
 </details>
-
-### Match, event, and team rate limits
-
-Each row has an independent limit per IP per worker over a rolling 60-second window. Legacy and v2 routes share each limit.
-
-| Route | Requests per minute |
-|---|---:|
-| `/match` with `upcoming` or `live_score` | 120 |
-| `/match` with `results` or `upcoming_extended` | 40 |
-| `/match/details` | 40 |
-| `/events`, `/events/matches`, and `/v2/event/{event_id}` | 120 |
-| All `/team` queries, `/team/matches`, and `/team/transactions` | 40 |
 
 ### `GET /v2/match`
 **Params:** `q` (required: upcoming/upcoming_extended/live_score/results), `num_pages`, `from_page`, `to_page`, `max_retries`, `request_delay`, `timeout`
@@ -860,7 +847,6 @@ python -m pytest tests/ -v
 - [httpx](https://www.python-httpx.org/)
 - [Selectolax](https://github.com/rushter/selectolax)
 - [cachetools](https://github.com/tkem/cachetools)
-- [slowapi](https://github.com/laurentS/slowapi)
 - [uvicorn](https://www.uvicorn.org/)
 
 ## Contributing
