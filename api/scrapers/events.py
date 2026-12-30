@@ -1,7 +1,7 @@
 import logging
 
 from utils.cache_manager import cache_manager
-from utils.constants import CACHE_TTL_EVENT_MATCHES, CACHE_TTL_EVENTS, VLR_BASE_URL, VLR_EVENTS_URL
+from utils.constants import CACHE_TTL_EVENT_MATCHES, CACHE_TTL_EVENTS, CACHE_TTL_LIVE, VLR_BASE_URL, VLR_EVENTS_URL
 from utils.error_handling import handle_scraper_errors, upstream_error_payload
 from utils.html_parsers import (
     build_full_url,
@@ -48,14 +48,11 @@ def _parse_event_cards(container) -> list:
 def _parse_home_sidebar_events_by_label(container, label: str) -> list:
     """Parse events from a js-home-events sidebar section by header label (live, ongoing, etc.)."""
     events = []
-    for section_header in container.css("h1.wf-label.mod-sidebar"):
-        if label.lower() not in section_header.text(strip=True).lower():
-            continue
-        items_wrapper = section_header.parent
-        if not items_wrapper:
-            continue
-        card = items_wrapper.css_first("div.wf-module.wf-card.mod-sidebar")
-        if not card:
+    for card in container.css("h1.wf-label.mod-sidebar + div.wf-module.wf-card.mod-sidebar"):
+        header = card.prev
+        while header and header.tag in ("-text", "-comment"):
+            header = header.prev
+        if not header or label.lower() not in header.text(strip=True).lower().split():
             continue
         for event_item in card.css("a.event-item"):
             title_el = event_item.css_first(".event-item-name")
@@ -135,15 +132,17 @@ async def vlr_events(upcoming=True, completed=True, page=1, live=False):
         if show_live:
             client = get_http_client()
             home_resp = await fetch_with_retries(VLR_BASE_URL, client=client)
-            if home_resp.status_code < 400:
-                home_html = parse_html(home_resp.text)
-                live_container = home_html.css_first("div.js-home-events")
-                if live_container:
-                    events.extend(_parse_home_sidebar_events_by_label(live_container, "live"))
+            if home_resp.status_code >= 400:
+                return upstream_error_payload(home_resp.status_code, "live events")
+            home_html = parse_html(home_resp.text)
+            live_container = home_html.css_first("div.js-home-events")
+            if live_container:
+                events.extend(_parse_home_sidebar_events_by_label(live_container, "live"))
 
         return {"data": {"status": status, "segments": events}}
 
-    return await cache_manager.get_or_create_async(CACHE_TTL_EVENTS, build, *cache_key)
+    ttl = CACHE_TTL_LIVE if live else CACHE_TTL_EVENTS
+    return await cache_manager.get_or_create_async(ttl, build, *cache_key)
 
 
 @handle_scraper_errors

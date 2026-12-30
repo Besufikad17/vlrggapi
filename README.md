@@ -83,7 +83,7 @@ Interactive Swagger docs are available at `/`.
 | `GET /v2/match/details` | `match_id` | 5 min |
 | `GET /v2/rankings` | `region` | 1 hr |
 | `GET /v2/stats` | `region`, `timespan` | 30 min |
-| `GET /v2/events` | `q` (upcoming/completed/live), `page` | 30 min |
+| `GET /v2/events` | `q` (upcoming/completed/live), `page` | 30 min / 30 sec for live |
 | `GET /v2/event/{id}` | `event_id` (path) | 30 min |
 | `GET /v2/events/matches` | `event_id` | 10 min |
 | `GET /v2/search` | `q` | 5 min |
@@ -214,7 +214,9 @@ GET /v2/stats?region=na&timespan=30
 
 ### `GET /v2/events`
 Browse events — use to discover event IDs for detail/matches lookups.
-**Params:** `q` (optional: upcoming/completed/live), `page` | **Cache:** 30 min
+**Params:** `q` (optional: upcoming/completed/live), `page` | **Cache:** 30 min / 30 sec for live
+
+`upcoming` includes ongoing tournaments listed in VLR’s upcoming section. `live` uses the homepage Live Events section and returns an empty list when that section is absent.
 
 ```
 GET /v2/events?q=upcoming
@@ -776,7 +778,7 @@ V2 endpoints use an in-memory TTL cache to reduce load on vlr.gg. Cache duration
 | Team matches | 10 minutes |
 | Event matches | 10 minutes |
 | Stats | 30 minutes |
-| Events | 30 minutes |
+| Events | 30 min / 30 sec for live |
 | Event detail | 30 minutes |
 | Player profile | 30 minutes |
 | Team profile | 30 minutes |
